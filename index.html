@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Four Crowns</title>
+<meta name="claude:search" content="Four-player 3D chess game on a full 12x12 board. Medieval figures (mounted knights, bishops with croziers, castle towers, kings and queens) march, fight and turn to stone on a tournament field. Play against computer opponents or share one screen with up to four people.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="board" tabindex="0" aria-label="Chess board. Use the arrow keys to move the cursor, Enter to choose, Escape to cancel."></canvas>
+
+<ol id="houses" aria-label="Players in turn order"></ol>
+
+<aside id="chronicle" aria-label="Moves played">
+  <h2>Moves</h2>
+  <p id="nomoves">Moves appear here as they are played.</p>
+  <div id="movescroll"><table><tbody id="movelist"></tbody></table></div>
+</aside>
+
+<footer>
+  <p id="status" role="status" aria-live="polite"></p>
+  <nav aria-label="Game controls">
+    <button id="undo">Undo</button>
+    <button id="rotate">Rotate</button>
+    <button id="top" aria-pressed="false">Overhead</button>
+    <button id="moves" aria-pressed="false">Moves</button>
+    <button id="options">Options</button>
+    <button id="new">New game</button>
+  </nav>
+</footer>
+
+<dialog id="setup" aria-labelledby="title">
+  <form id="setupform">
+    <h1 id="title">Four Crowns</h1>
+    <p>Chess for four on a twelve by twelve field. The last king standing wins.</p>
+    <div id="seats"></div>
+    <div class="actions">
+      <button class="main" type="submit">Start game</button>
+      <button type="button" id="resume" hidden>Resume saved game</button>
+      <button type="button" id="cancel" hidden>Back to game</button>
+    </div>
+    <details>
+      <summary>How four-player chess works</summary>
+      <ul>
+        <li>Pieces move as in ordinary chess. Play passes clockwise: red, blue, gold, black.</li>
+        <li>Nobody may capture during the first round, because neighbouring pawns start in contact.</li>
+        <li>A player who is checkmated on their turn is out. So is one with no legal move, unless only two remain, which is a draw.</li>
+        <li>Fallen houses turn to stone. Their pieces still block squares and can be captured, but no longer attack.</li>
+        <li>If one rival’s move exposes another’s king, the next player may simply take that king.</li>
+        <li>Pawns march straight ahead and promote on the far edge. Castling and en passant are allowed.</li>
+        <li>Drag to turn the view, scroll or pinch to zoom.</li>
+      </ul>
+    </details>
+  </form>
+</dialog>
+
+<dialog id="promote" aria-labelledby="ptitle">
+  <form method="dialog">
+    <h2 id="ptitle">Promote the pawn to</h2>
+    <div class="actions"><button class="main" value="5">Queen</button><button value="4">Rook</button><button value="3">Bishop</button><button value="2">Knight</button></div>
+  </form>
+</dialog>
+
+<dialog id="opts" aria-labelledby="otitle">
+  <form method="dialog">
+    <h2 id="otitle">Options</h2>
+    <label class="check"><input type="checkbox" id="sound"> Sound</label>
+    <label class="check"><input type="checkbox" id="fast"> Faster animation</label>
+    <label class="check"><input type="checkbox" id="follow"> Turn the board to each person when sharing a screen</label>
+    <div class="actions"><button class="main">Done</button></div>
+  </form>
+</dialog>
+
+<dialog id="end" aria-labelledby="endtitle">
+  <div id="endshield"></div>
+  <h2 id="endtitle"></h2>
+  <p id="endtext"></p>
+  <div class="actions"><button class="main" id="again">New game</button><button id="view">Look at the board</button><button id="endundo">Undo last move</button></div>
+</dialog>
+
+<p id="nogl" hidden>This game draws in 3D and needs WebGL. Turn on hardware acceleration in your browser, or open the page in a current version of Chrome, Edge, Firefox or Safari.</p>
+
+<script src="vendor/three.min.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/pieces.js"></script>
+<script src="js/world.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

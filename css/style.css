@@ -1,0 +1,76 @@
+@font-face { font-family: "Grenze Gotisch"; font-weight: 700; src: url(../fonts/grenze-gotisch-latin-700-normal.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: Grenze; font-weight: 400; src: url(../fonts/grenze-latin-400-normal.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: Grenze; font-weight: 600; src: url(../fonts/grenze-latin-600-normal.woff2) format("woff2"); font-display: swap; }
+
+:root { --lapis: #1c3578; --deep: #12245a; --gold: #e2b13c; --ink: #fff; --pale: #d5e0fb; color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { margin: 0; background: #a9cbe6; color: var(--ink); font: 18px/1.4 Grenze, Georgia, serif; overflow: hidden; overscroll-behavior: none; }
+h1, h2 { font-family: "Grenze Gotisch", Grenze, Georgia, serif; font-weight: 700; line-height: 1.05; margin: 0; text-wrap: balance; }
+#board { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+#board:focus-visible { box-shadow: inset 0 0 0 4px var(--gold); }
+
+/* Players hang as banners; the one to move drops lower. */
+#houses { position: fixed; top: 0; left: 50%; translate: -50%; display: grid; grid-template-columns: repeat(4, minmax(0, 150px)); gap: 10px; margin: 0; padding: 0 10px; list-style: none; width: max-content; max-width: 100%; pointer-events: none; }
+#houses li { background: linear-gradient(var(--second) 0 0) bottom 22px left 0/100% 6px no-repeat, var(--main); color: var(--on); padding: 12px 8px 36px; text-align: center; line-height: 1.15;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 16px), 0 100%); translate: 0 -14px; transition: translate .35s cubic-bezier(.3, 1.5, .6, 1), background-color .8s, color .8s; }
+#houses li.turn { translate: 0 0; padding-top: 24px; margin-bottom: -12px; }
+#houses li.fallen { --main: #77756f !important; --second: #a3a097 !important; --on: #fff !important; }
+#houses strong { display: block; font: 700 23px/1 "Grenze Gotisch", Grenze, serif; }
+#houses span { display: block; font-size: 16px; overflow-wrap: anywhere; }
+#houses .turn .state { font-weight: 600; }
+
+footer { position: fixed; inset: auto 0 0; display: grid; justify-items: center; gap: 8px; padding: 10px; pointer-events: none; }
+#status { margin: 0; background: var(--deep); border-bottom: 3px solid var(--gold); padding: 5px 18px 6px; font-size: 19px; text-align: center; }
+#status:empty { display: none; }
+nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; pointer-events: auto; }
+body:not(.playing) :is(#houses, footer, #chronicle) { visibility: hidden; }
+
+button, select { font: 600 17px/1.2 Grenze, Georgia, serif; color: #fff; background: var(--lapis); border: 2px solid var(--gold); min-height: 44px; padding: 6px 14px; border-radius: 3px; cursor: pointer; }
+button:hover:not(:disabled) { background: #2c4da3; }
+button:disabled { opacity: .55; cursor: default; }
+button[aria-pressed=true], button.main { background: var(--gold); color: #1d1503; }
+button.main:hover { background: #f3c758; }
+:is(button, select, summary, input):focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+#chronicle { position: fixed; right: 12px; top: 12px; width: 300px; max-height: calc(100% - 150px); background: var(--deep); border: 2px solid var(--gold); border-radius: 3px; padding: 12px; display: none; flex-direction: column; gap: 6px; }
+.showmoves #chronicle { display: flex; }
+#chronicle h2 { font-size: 24px; }
+#chronicle p { margin: 0; color: var(--pale); }
+#movescroll { overflow-y: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; table-layout: fixed; }
+th { width: 26px; text-align: left; font-weight: 400; color: var(--pale); }
+td { padding: 2px 1px 2px 6px; border-left: 4px solid; }
+.h0 { border-color: #e0483e; } .h1 { border-color: #6d98ff; } .h2 { border-color: #efb31a; } .h3 { border-color: #0b0a0e; }
+.note td { border: 0; padding: 2px 0 6px 26px; color: #ffd977; }
+
+dialog { background: var(--deep); color: var(--ink); border: 3px solid var(--gold); border-radius: 4px; padding: 24px 26px; width: min(500px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; box-shadow: 0 18px 50px #0a153a99; }
+dialog::backdrop { background: #0d1c4c3d; }
+dialog p { margin: 6px 0 14px; }
+dialog h1 { font-size: 50px; color: var(--gold); }
+dialog h2 { font-size: 32px; margin-bottom: 14px; }
+#setup { margin-left: max(12px, 6vw); }
+.seat { display: grid; grid-template-columns: 38px minmax(0, 1fr) minmax(0, 1.35fr); align-items: center; gap: 12px; padding: 7px 0; }
+.seat svg { width: 38px; display: block; }
+.seat b { display: block; font-size: 20px; font-weight: 600; line-height: 1.1; }
+.seat span { font-size: 16px; color: var(--pale); }
+select { width: 100%; padding-inline: 8px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+summary { cursor: pointer; padding: 8px 0; margin-top: 10px; }
+details ul { margin: 0; padding-left: 20px; font-size: 17px; } details li { margin-bottom: 5px; }
+.check { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.check input { width: 22px; height: 22px; accent-color: var(--gold); flex: none; }
+#endshield svg { width: 72px; } #end { text-align: center; } #end .actions { justify-content: center; }
+#nogl { position: fixed; inset: 0; margin: 0; padding: 20vh 24px; background: var(--deep); text-align: center; }
+
+@media (max-width: 700px) {
+  #houses { gap: 5px; padding: 0 5px; width: 100%; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  #houses li { padding-inline: 2px; } #houses strong { font-size: 18px; } #houses span { font-size: 14px; }
+  nav button { padding: 6px 9px; font-size: 16px; } #status { font-size: 17px; }
+  dialog { padding: 18px 16px; } dialog h1 { font-size: 40px; }
+  #setup { margin-left: auto; } .seat { gap: 9px; }
+  #chronicle { left: 8px; right: 8px; width: auto; top: 112px; max-height: 45%; }
+}
+@media (max-height: 560px) { #status { font-size: 16px; padding-block: 2px; } #houses .who { display: none; } }
+@media (prefers-reduced-motion: reduce) { #houses li { transition: none; } }
