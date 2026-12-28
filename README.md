@@ -12,6 +12,10 @@ Each of the four seats can be a person (sharing one screen) or a computer player
 Click a piece, then a marked square. Drag to turn the view; scroll or pinch to zoom.
 With the board focused, the arrow keys, Enter and Escape also work.
 
+## Board and pieces
+
+![The 12×12 board with all four armies, above close-ups of the king, queen, bishop, knight, rook and pawn](docs/board-and-pieces.jpg)
+
 ## Rules
 
 - Armies sit on the four sides, centred, 90° apart. Play goes clockwise: red, blue, gold, black. All 144 squares are in play.
