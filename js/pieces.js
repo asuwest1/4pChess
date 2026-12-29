@@ -1,4 +1,4 @@
-/* Procedural medieval figures. Each piece is two merged, vertex-coloured
+/* Procedural fantasy figures: four original peoples, one per seat. Each piece is two merged, vertex-coloured
  * meshes (matte + metal) for the body and two more for a moving "arm" part. */
 const Pieces = (() => {
   'use strict';
@@ -6,13 +6,12 @@ const Pieces = (() => {
 
   // Turn order: South, West, North, East.
   const HOUSES = [
-    { name: 'Rougemont', colour: 'Red', main: 0xc3261d, dark: 0x7d1511, second: 0xf4efe2, metal: 0xc9ced6, charge: 'cross', css: '#c3261d', css2: '#f4efe2' },
-    { name: 'Azurel', colour: 'Blue', main: 0x2352bd, dark: 0x15327a, second: 0xf2c230, metal: 0xc9ced6, charge: 'chevron', css: '#2352bd', css2: '#f2c230' },
-    { name: 'Orval', colour: 'Gold', main: 0xefb31a, dark: 0xa86f08, second: 0x1f6b46, metal: 0xe0b24a, charge: 'bend', css: '#efb31a', css2: '#1f6b46' },
-    { name: 'Sablemont', colour: 'Black', main: 0x2b2830, dark: 0x141218, second: 0xe9e6ee, metal: 0x8d919c, charge: 'saltire', css: '#2b2830', css2: '#e9e6ee' }
+    { name: 'Emberhorn', colour: 'Red', kind: 'ember', main: 0xc3261d, dark: 0x6f1612, second: 0xf0b070, metal: 0x8d8a92, skin: 0x7a5648, sleeve: 0x5a3a22, magic: 0xff6a1a, css: '#c3261d', css2: '#f0b070' },
+    { name: 'Tidecourt', colour: 'Blue', kind: 'tide', main: 0x2352bd, dark: 0x15327a, second: 0x7fe0d2, metal: 0xc9ced6, skin: 0x6fb9b4, sleeve: 0x2352bd, magic: 0x5fe3ff, css: '#2352bd', css2: '#7fe0d2' },
+    { name: 'Sunhive', colour: 'Gold', kind: 'hive', main: 0xefb31a, dark: 0x9a6208, second: 0xfff0b8, metal: 0xe0b24a, skin: 0x3d2a18, sleeve: 0x3d2a18, magic: 0xffc93a, css: '#efb31a', css2: '#5a3a10' },
+    { name: 'Nightcap', colour: 'Black', kind: 'spore', main: 0x2f2a38, dark: 0x17141d, second: 0xe9e6ee, metal: 0x9a9dab, skin: 0xe6d8c6, sleeve: 0x2f2a38, magic: 0xa7f070, css: '#2b2830', css2: '#e9e6ee' }
   ];
-  const SKIN = 0xe0ab84, LEATHER = 0x5a3a22, WOOD = 0x7a5230, GOLD = 0xe8b53a, STEEL = 0xc4cad4, STONE = 0xc9c1ae,
-    STONE2 = 0xa79e8b, DARK = 0x1c1a1f, WHITE = 0xf6f1e6, CREST = 0xffffff;
+  const LEATHER = 0x5a3a22, WOOD = 0x7a5230, GOLD = 0xe8b53a, DARK = 0x1c1a1f, WHITE = 0xf6f1e6;
 
   class Builder {
     constructor() { this.parts = {}; this.m = new T.Matrix4(); this.stack = []; this.part = 'body'; }
@@ -84,256 +83,279 @@ const Pieces = (() => {
     b.lathe([[0, 0], [r, 0], [r + 0.02, 0.03], [r, 0.07], [r - 0.05, 0.085], [r - 0.06, 0.12], [0, 0.12]], h.main);
     b.ring(0, 0.085, 0, r - 0.02, 0.014, GOLD, true);
   }
-  function shield(b, h, s = 1) { // heater shield facing +z, centred at the origin
+  const around = (n, f, from = 0, arc = PI * 2) => { for (let i = 0; i < n; i++) f(from + (i + 0.5) / n * arc, i); };
+  const pair = f => { f(-1); f(1); };
+  const wing = (b, x, y, z, len, wide, rz, ry, c = 0xf3e7c4) => b.push(x, y, z, 0, ry, rz).ball(0, len, 0, 1, c, false, len, 0.012, wide).pop();
+  // A row of balls along a curve: tails, tentacles, coils.
+  const trail = (b, n, f, c, metal) => { for (let i = 0; i < n; i++) { const [x, y, z, r] = f(i / (n - 1)); b.ball(x, y, z, r, c, metal); } };
+
+  /* Heads. rank: 0 soldier, 1 rider, 2 caster, 3 queen, 4 king. */
+  const HEAD = {
+    // Emberhorn: heavy-browed ram folk with coiled horns.
+    ember(b, h, y, r, rank) {
+      b.ball(0, y, 0, r, h.skin, false, 1.08);
+      b.limb([0, y - r * 0.1, r * 0.5], [0, y - r * 0.5, r * 1.25], r * 0.62, r * 0.42, h.skin);
+      b.ball(0, y - r * 0.42, r * 1.62, r * 0.2, DARK, false, 0.7);
+      pair(s => {
+        b.ball(s * r * 0.5, y + r * 0.2, r * 0.82, r * 0.17, h.magic);
+        b.limb([s * r * 0.15, y + r * 0.45, r * 0.85], [s * r * 0.8, y + r * 0.55, r * 0.6], r * 0.14, r * 0.12, h.skin);
+        const k = r * (0.62 + rank * 0.07);
+        trail(b, 13, t => { const a = 1.9 - t * 5.4, q = k * (1 - t * 0.42); return [s * (r * 0.85 + t * r * 0.75), y + r * 0.35 + Math.sin(a) * q, -r * 0.25 - Math.cos(a) * q, r * 0.32 * (1 - t * 0.72)]; }, 0xd9c7a0);
+      });
+      if (rank === 4) for (let i = 0; i < 3; i++) b.ball(0, y - r * (0.95 + i * 0.35), r * (1.15 - i * 0.12), r * (0.34 - i * 0.07), 0xc9b9a4);
+    },
+    // Tidecourt: finned sea folk with a sail crest.
+    tide(b, h, y, r, rank) {
+      b.ball(0, y, 0, r, h.skin, false, 1.12, 0.95);
+      b.ball(0, y - r * 0.35, r * 0.62, r * 0.5, h.skin, false, 0.55);
+      b.box(0, y - r * 0.38, r * 1.1, r * 0.55, r * 0.06, r * 0.05, 0x2c5f66);
+      pair(s => {
+        b.ball(s * r * 0.68, y + r * 0.2, r * 0.6, r * 0.33, WHITE); b.ball(s * r * 0.78, y + r * 0.2, r * 0.82, r * 0.18, DARK);
+        for (let i = 0; i < 3; i++) b.limb([s * r * 0.85, y, -r * 0.1], [s * r * (1.85 - i * 0.15), y + r * (0.65 - i * 0.55), -r * 0.35], r * 0.13, r * 0.03, h.second);
+      });
+      for (let i = 0; i < 6; i++) { const a = 0.75 - i * 0.42; b.limb([0, y + Math.cos(a) * r, Math.sin(a) * r], [0, y + Math.cos(a) * r * (1.75 + rank * 0.1), Math.sin(a) * r * 1.6 - r * 0.25], r * 0.15, r * 0.04, i % 2 ? h.second : h.main); }
+    },
+    // Sunhive: beetle-shelled folk with great amber eyes.
+    hive(b, h, y, r, rank) {
+      b.ball(0, y, 0, r, h.skin, false, 1.05, 0.9); b.ball(0, y - r * 0.55, r * 0.45, r * 0.52, h.skin, false, 0.8);
+      pair(s => {
+        b.ball(s * r * 0.62, y + r * 0.15, r * 0.5, r * 0.5, 0xe2641c, true, 1.35, 0.85);
+        b.limb([s * r * 0.2, y - r * 0.8, r * 0.75], [s * r * 0.08, y - r * 1.12, r * 1.0], r * 0.11, r * 0.05, h.second);
+        const k = r * (1.5 + rank * 0.15);
+        b.limb([s * r * 0.3, y + r * 0.8, r * 0.25], [s * r * 0.75, y + k, r * 0.55], r * 0.08, r * 0.06, h.skin);
+        b.limb([s * r * 0.75, y + k, r * 0.55], [s * r * 1.05, y + k * 1.12, r * 1.15], r * 0.06, r * 0.06, h.skin); b.ball(s * r * 1.05, y + k * 1.12, r * 1.15, r * 0.16, h.main);
+      });
+    },
+    // Nightcap: small pale faces under broad mushroom caps.
+    spore(b, h, y, r, rank) {
+      b.ball(0, y - r * 0.1, 0, r * 0.92, h.skin, false, 1.1);
+      pair(s => { b.ball(s * r * 0.36, y - r * 0.12, r * 0.84, r * 0.17, DARK, false, 1.5); b.ball(s * r * 0.62, y - r * 0.42, r * 0.66, r * 0.16, 0xd98f8f); });
+      const w = r * (1.75 + rank * 0.13), t = rank === 2 ? 2.5 : 1.25, at = y + r * 0.4;
+      b.lathe([[0.001, at], [w * 0.85, at - r * 0.12], [w, at - r * 0.05]], 0xb9a7bd);
+      b.lathe([[w, at - r * 0.05], [w * 0.96, at + r * 0.2], [w * 0.74, at + r * t * 0.6], [w * 0.36, at + r * t * 0.93], [0.001, at + r * t]], h.main);
+      around(6, (a, i) => { const k = i % 2 ? 0.86 : 0.62, up = i % 2 ? 0.36 : 0.74; b.ball(Math.sin(a) * w * k, at + r * t * up, Math.cos(a) * w * k, r * (i % 2 ? 0.24 : 0.19), h.second, false, 0.7); });
+    }
+  };
+  // Crowns sit above or around each head.
+  function crown(b, h, y, r) {
+    b.add(new T.CylinderGeometry(r * 1.08, r, r * 0.34, 20, 1, true), GOLD, true, b.at(0, y + r * 0.17, 0)); b.ring(0, y, 0, r * 1.02, r * 0.09, GOLD, true);
+    around(7, (a, i) => { const x = Math.sin(a) * r * 1.05, z = Math.cos(a) * r * 1.05; b.cyl(x, y + r * 0.3, z, r * 0.2, r * 0.02, r * (i === 0 || i % 2 ? 0.7 : 0.45), GOLD, true, 5); b.ball(x, y + r * 0.2, z * 1.04, r * 0.11, h.magic, true); });
+  }
+  function shield(b, h) { // carried on the left arm, facing +z
+    const k = h.kind;
+    if (k === 'ember') { b.push(0, 0, 0, PI / 2).cyl(0, -0.02, 0, 0.145, 0.145, 0.03, h.metal, true, 8).cyl(0, 0, 0, 0.12, 0.1, 0.03, h.main, false, 8).pop(); b.push(0, 0, 0.03, PI / 2).cyl(0, 0, 0, 0.04, 0, 0.1, h.metal, true, 6).pop(); }
+    if (k === 'tide') { around(7, (a, i) => b.limb([0, -0.11, 0], [Math.sin(a) * 0.17, -0.11 + Math.cos(a) * 0.25, 0.01], 0.018, 0.04, i % 2 ? h.second : h.main), -1.05, 2.1); b.ball(0, -0.11, 0.02, 0.04, GOLD, true); }
+    if (k === 'hive') b.push(0, 0, 0, PI / 2).cyl(0, -0.02, 0, 0.16, 0.16, 0.03, h.second, false, 6).cyl(0, 0.005, 0, 0.13, 0.13, 0.025, h.main, false, 6).cyl(0, 0.02, 0, 0.06, 0.06, 0.03, 0xe2641c, true, 6).pop();
+    if (k === 'spore') { b.ball(0, 0, 0, 0.15, h.main, false, 1, 0.35); for (const [x, y] of [[0, 0.02], [-0.08, 0.06], [0.075, -0.05], [-0.04, -0.09], [0.07, 0.08]]) b.ball(x, y, 0.045 - Math.hypot(x, y) * 0.12, 0.026, h.second, false, 1, 0.5); }
+  }
+  // Business end of each people's weapon, pointing up +y from the origin.
+  function blade(b, h, s) {
     b.push(0, 0, 0, 0, 0, 0, s);
-    const outline = k => {
-      const p = new T.Shape();
-      p.moveTo(-0.13 * k, 0.15 * k); p.lineTo(0.13 * k, 0.15 * k); p.lineTo(0.13 * k, 0.02 * k);
-      p.quadraticCurveTo(0.12 * k, -0.12 * k, 0, -0.2 * k); p.quadraticCurveTo(-0.12 * k, -0.12 * k, -0.13 * k, 0.02 * k);
-      return p;
-    };
-    b.add(new T.ExtrudeGeometry(outline(1.12), { depth: 0.02, bevelEnabled: false }), h.metal, true, b.at(0, 0, -0.02));
-    b.add(new T.ExtrudeGeometry(outline(1), { depth: 0.02, bevelEnabled: false }), h.main, false, b.at(0, 0, 0.002));
-    const z = 0.026, c = h.second;
-    if (h.charge === 'cross') { b.box(0, -0.02, z, 0.045, 0.3, 0.012, c); b.box(0, 0.045, z, 0.24, 0.045, 0.012, c); }
-    if (h.charge === 'chevron') { b.box(-0.052, -0.025, z, 0.15, 0.045, 0.012, c, false, 0, 0, 0.75); b.box(0.052, -0.025, z, 0.15, 0.045, 0.012, c, false, 0, 0, -0.75); }
-    if (h.charge === 'bend') b.box(0, 0, z, 0.3, 0.06, 0.012, c, false, 0, 0, -0.85);
-    if (h.charge === 'saltire') { b.box(0, 0.01, z, 0.31, 0.045, 0.012, c, false, 0, 0, 0.85); b.box(0, 0.01, z, 0.31, 0.045, 0.012, c, false, 0, 0, -0.85); }
+    if (h.kind === 'ember') { b.add(new T.ConeGeometry(0.075, 0.26, 4), h.metal, true, b.at(0, 0.13, 0, 1, 1, 0.3)); pair(q => b.limb([q * 0.03, 0.02, 0], [q * 0.11, 0.1, 0], 0.02, 0.006, h.magic)); }
+    if (h.kind === 'tide') { b.box(0, 0.02, 0, 0.17, 0.025, 0.025, GOLD, true); for (const x of [-0.075, 0, 0.075]) b.cyl(x, 0.02, 0, 0.016, 0.002, x ? 0.16 : 0.22, GOLD, true, 6); }
+    if (h.kind === 'hive') { b.ball(0, 0.03, 0, 0.055, h.main, false, 1.2); b.ring(0, 0.035, 0, 0.052, 0.012, h.skin); b.cyl(0, 0.07, 0, 0.032, 0, 0.2, DARK, true, 8); }
+    if (h.kind === 'spore') { b.add(new T.TorusGeometry(0.1, 0.02, 6, 16, PI * 1.05), h.metal, true, b.at(-0.09, 0.03, 0, 1, 1, 0.5)); b.ball(0, 0.02, 0, 0.032, h.magic, true); }
     b.pop();
   }
-  function face(b, y, r, z = 0) {
-    for (const s of [-1, 1]) b.ball(s * r * 0.36, y + r * 0.12, z + r * 0.9, r * 0.12, DARK);
-    b.ball(0, y - r * 0.08, z + r * 0.98, r * 0.15, SKIN);
-  }
-  function crown(b, y, r, points, cap) {
-    b.add(new T.CylinderGeometry(r * 1.08, r, r * 0.5, 20, 1, true), GOLD, true, b.at(0, y + r * 0.25, 0));
-    b.add(new T.CylinderGeometry(r * 0.94, r * 0.94, r * 0.44, 20), cap, false, b.at(0, y + r * 0.22, 0));
-    b.ring(0, y, 0, r * 1.02, r * 0.09, GOLD, true);
-    for (let i = 0; i < points; i++) {
-      const a = i / points * PI * 2, x = Math.sin(a) * r * 1.06, z = Math.cos(a) * r * 1.06;
-      b.cyl(x, y + r * 0.45, z, r * 0.2, r * 0.03, r * 0.5, GOLD, true, 6);
-      b.ball(x, y + r * 1.02, z, r * 0.12, i % 2 ? 0xd63a4a : 0x3b7de0, true);
+  function arm(b, h, r, elbow, hand) { b.limb([0, 0, 0], elbow, r, r * 0.86, h.sleeve); b.limb(elbow, hand, r * 0.84, r * 0.7, h.skin); b.ball(...hand, r * 0.85, h.skin); }
+
+  const MOUNT = {
+    // Ember salamander: low, long, with a burning spine.
+    ember(b, h) {
+      const c = 0x57413a;
+      b.limb([0, 0.4, -0.2], [0, 0.45, 0.16], 0.16, 0.14, c); b.limb([0, 0.48, 0.2], [0, 0.6, 0.38], 0.115, 0.1, c);
+      b.ball(0, 0.63, 0.43, 0.125, c, false, 0.75, 1.3); b.ball(0, 0.57, 0.47, 0.11, h.magic, false, 0.4, 1.1);
+      pair(s => {
+        b.ball(s * 0.085, 0.7, 0.44, 0.035, h.magic, true); b.cyl(s * 0.07, 0.68, 0.33, 0.03, 0, 0.13, 0xd9c7a0, false, 6);
+        for (const z of [0.16, -0.22]) { b.limb([s * 0.1, 0.4, z], [s * 0.26, 0.36, z + 0.04], 0.065, 0.05, c); b.limb([s * 0.26, 0.36, z + 0.04], [s * 0.25, 0.16, z + 0.05], 0.05, 0.04, c); b.ball(s * 0.25, 0.14, z + 0.08, 0.055, DARK, false, 0.5, 1.2); }
+      });
+      trail(b, 12, t => [Math.sin(t * 3.2) * 0.13, 0.38 - t * 0.12 + t * t * 0.3, -0.3 - Math.sin(t * 2.1) * 0.15, 0.12 * (1 - t * 0.75)], c);
+      for (let i = 0; i < 5; i++) b.cyl(0, 0.54 - i * 0.012, 0.22 - i * 0.14, 0.04, 0, 0.13, i % 2 ? h.magic : 0xffa62e, false, 5);
+      b.lathe([[0.2, 0.4], [0.17, 0.53], [0.08, 0.6]], h.main, false, 16, 0.95, 0.75);
+      return 0.58;
+    },
+    // Reef steed: a giant upright seahorse.
+    tide(b, h) {
+      const c = 0x3f8fc9;
+      trail(b, 22, t => { const a = t * 6.6; return [0, 0.19 + (1 - Math.cos(a)) * 0.075 * (1 - t * 0.45), 0.02 + Math.sin(a) * 0.12 * (1 - t * 0.55), 0.06 * (1 - t * 0.6)]; }, c);
+      trail(b, 14, t => [0, 0.2 + t * 0.62, 0.02 + Math.sin(t * PI) * 0.13 - t * 0.02, 0.07 + Math.sin(t * PI * 0.92 + 0.15) * 0.1], c);
+      for (let i = 0; i < 6; i++) b.ring(0, 0.3 + i * 0.08, 0.02 + Math.sin((i + 1) / 7 * PI) * 0.12, 0.1 + Math.sin((i + 1.4) / 7 * PI) * 0.062, 0.013, h.second);
+      b.limb([0, 0.8, 0.02], [0, 1.02, 0.16], 0.1, 0.085, c); b.ball(0, 1.04, 0.2, 0.1, c, false, 1, 1.15); b.limb([0, 1.02, 0.27], [0, 0.96, 0.46], 0.045, 0.035, c); b.ball(0, 0.96, 0.47, 0.045, h.second, false, 1, 0.5);
+      pair(s => { b.ball(s * 0.075, 1.07, 0.24, 0.036, WHITE); b.ball(s * 0.1, 1.07, 0.25, 0.02, DARK); for (let i = 0; i < 4; i++) b.limb([s * 0.1, 0.6, -0.02], [s * 0.3, 0.74 - i * 0.1, -0.12], 0.025, 0.008, h.second); });
+      for (let i = 0; i < 5; i++) b.limb([0, 1.1 - i * 0.05, 0.17 - i * 0.045], [0, 1.23 - i * 0.075, 0.12 - i * 0.075], 0.024, 0.007, h.second);
+      b.ball(0, 0.68, -0.09, 0.11, h.main, false, 0.45, 1.1);
+      return 0.72;
+    },
+    // Horned beetle.
+    hive(b, h) {
+      const c = 0x2f2215;
+      b.ball(0, 0.4, 0.2, 0.17, c, true, 0.8); b.ball(0, 0.38, 0.35, 0.1, c, true, 0.9);
+      pair(s => {
+        b.push(s * 0.035, 0.42, -0.1, -0.1, 0, s * 0.06).ball(0, 0, 0, 0.21, h.main, true, 0.95, 1.4, 0.92).pop();
+        for (let i = 0; i < 3; i++) { const z = 0.24 - i * 0.2; b.limb([s * 0.14, 0.36, z], [s * 0.31, 0.38, z + (1 - i) * 0.06], 0.03, 0.026, c); b.limb([s * 0.31, 0.38, z + (1 - i) * 0.06], [s * 0.32, 0.13, z + (1 - i) * 0.05], 0.026, 0.014, c); }
+        b.ball(s * 0.085, 0.42, 0.4, 0.034, 0xe2641c, true); b.limb([s * 0.05, 0.33, 0.42], [s * 0.02, 0.3, 0.53], 0.022, 0.008, c);
+      });
+      b.limb([0, 0.42, 0.4], [0, 0.57, 0.52], 0.045, 0.034, c, true); b.limb([0, 0.57, 0.52], [0, 0.78, 0.5], 0.034, 0.02, c, true);
+      pair(s => b.limb([0, 0.77, 0.5], [s * 0.075, 0.87, 0.5], 0.02, 0.007, c, true));
+      b.box(0, 0.6, -0.12, 0.2, 0.05, 0.3, h.second);
+      return 0.64;
+    },
+    // Moor snail with a saddle-worn spiral shell.
+    spore(b, h) {
+      const c = 0xa596a8;
+      b.ball(0, 0.18, 0.02, 0.13, c, false, 0.62, 2.7); b.limb([0, 0.22, 0.24], [0, 0.46, 0.38], 0.1, 0.085, c); b.ball(0, 0.49, 0.4, 0.095, c);
+      pair(s => { b.limb([s * 0.04, 0.54, 0.41], [s * 0.1, 0.75, 0.47], 0.022, 0.016, c); b.ball(s * 0.1, 0.77, 0.475, 0.036, h.magic, true); b.limb([s * 0.04, 0.45, 0.47], [s * 0.08, 0.41, 0.55], 0.018, 0.01, c); });
+      pair(s => trail(b, 26, t => { const a = t * 11, q = 0.17 * (1 - t * 0.85); return [s * (0.05 + t * 0.11), 0.42 + Math.sin(a) * q, -0.1 + Math.cos(a) * q, 0.1 * (1 - t * 0.68)]; }, h.main));
+      pair(s => trail(b, 16, t => { const a = t * 9 + 0.3, q = 0.17 * (1 - t * 0.8); return [s * (0.128 + t * 0.075), 0.42 + Math.sin(a) * q, -0.1 + Math.cos(a) * q, 0.02 * (1 - t * 0.4)]; }, h.second));
+      b.ball(0, 0.66, -0.1, 0.12, h.second, false, 0.35);
+      return 0.68;
     }
-  }
+  };
+
+  const TOWER = {
+    // A smouldering forge-mountain.
+    ember(b, h) {
+      b.lathe([[0.34, 0.12], [0.31, 0.3], [0.25, 0.55], [0.225, 0.8], [0.25, 0.95], [0.2, 1.0], [0.17, 0.9]], 0x55494a, false, 9);
+      b.cyl(0, 0.86, 0, 0.19, 0.19, 0.06, h.magic, false, 16);
+      around(7, (a, i) => { const s = Math.sin(a), c = Math.cos(a); b.limb([s * 0.235, 0.96, c * 0.235], [s * 0.225, 0.72 - i % 3 * 0.12, c * 0.225], 0.028, 0.018, i % 2 ? h.magic : 0xffa62e); b.cyl(s * 0.24, 0.9, c * 0.24, 0.05, 0, 0.26, 0x3c3334, false, 5); });
+      around(5, a => b.push(0, 0, 0, 0, a).limb([0, 0.16, 0.33], [0, 0.42, 0.33], 0.045, 0.01, 0xd9c7a0).pop());
+    },
+    // A spire grown from shell and coral.
+    tide(b, h) {
+      for (let i = 0; i < 7; i++) { const r = 0.3 - i * 0.034; b.push(0, 0.2 + i * 0.145, 0, 0.09, i * 0.8).ball(0, 0, 0, r, i % 2 ? 0xf2ead8 : 0xe6c9b8, false, 0.62).ring(0, 0.035, 0, r * 0.95, 0.018, i % 2 ? h.main : h.second).pop(); }
+      b.cyl(0, 1.12, 0, 0.1, 0, 0.26, h.main, false, 14);
+      around(6, (a, i) => { const s = Math.sin(a), c = Math.cos(a), t = 0.3 + i % 3 * 0.1; b.limb([s * 0.3, 0.12, c * 0.3], [s * 0.31, t, c * 0.31], 0.03, 0.02, 0xf07a5e); b.limb([s * 0.31, t - 0.07, c * 0.31], [s * 0.26 + c * 0.08, t + 0.05, c * 0.26 - s * 0.08], 0.02, 0.013, 0xf07a5e); });
+    },
+    // A banded hive with a honeycomb gate.
+    hive(b, h) {
+      for (let i = 0; i < 7; i++) b.ring(0, 0.19 + i * 0.13, 0, [0.25, 0.265, 0.26, 0.24, 0.205, 0.155, 0.09][i], 0.085, i % 2 ? 0xc98a1a : h.main);
+      b.lathe([[0.27, 0.12], [0.28, 0.4], [0.24, 0.7], [0.1, 1.02], [0, 1.05]], 0xb87712);
+      around(5, a => b.push(0, 0.5, 0, 0, a).push(0, 0, 0.325, PI / 2).cyl(0, 0, 0, 0.062, 0.062, 0.03, h.second, false, 6).cyl(0, 0.012, 0, 0.042, 0.042, 0.026, 0xe2641c, true, 6).pop().pop(), 0.63);
+      b.cyl(0, 1.06, 0, 0.13, 0.02, 0.2, h.second, false, 6);
+    },
+    // A lamplit toadstool keep.
+    spore(b, h) {
+      b.lathe([[0.31, 0.12], [0.24, 0.22], [0.19, 0.5], [0.2, 0.85]], h.skin); b.lathe([[0.19, 0.56], [0.29, 0.5], [0.2, 0.62]], 0xd3c4c0);
+      b.lathe([[0.18, 0.84], [0.36, 0.78], [0.385, 0.82]], 0xb9a7bd); b.lathe([[0.385, 0.82], [0.37, 0.93], [0.28, 1.09], [0.13, 1.18], [0, 1.2]], h.main);
+      around(7, (a, i) => b.ball(Math.sin(a) * (i % 2 ? 0.34 : 0.22), i % 2 ? 0.97 : 1.12, Math.cos(a) * (i % 2 ? 0.34 : 0.22), i % 2 ? 0.05 : 0.036, h.second, false, 0.7));
+      around(3, a => b.ball(Math.sin(a) * 0.185, 0.68, Math.cos(a) * 0.185, 0.045, h.magic, true, 1.2, 0.6, 0.8), PI / 3);
+      pair(s => { b.cyl(s * 0.27, 0.12, 0.13, 0.025, 0.02, 0.13, h.skin); b.ball(s * 0.27, 0.27, 0.13, 0.065, h.main, false, 0.6); });
+    }
+  };
 
   /* ---- the figures, all facing +z ---- */
   const MAKE = {
-    // Man-at-arms: kettle hat, tabard, spear and shield.
+    // Foot warrior with a polearm and shield.
     1(b, h) {
       base(b, h, 0.31);
-      for (const s of [-1, 1]) {
-        b.limb([s * 0.075, 0.42, 0], [s * 0.085, 0.2, 0.01], 0.06, 0.045, h.dark);
-        b.ball(s * 0.085, 0.15, 0.035, 0.055, LEATHER, false, 0.7, 1.5);
-      }
-      b.lathe([[0.19, 0.34], [0.165, 0.45], [0.125, 0.56], [0.14, 0.68], [0.12, 0.77], [0.05, 0.8], [0, 0.8]], h.main, false, 20, 1, 0.78);
-      b.box(0, 0.5, 0.118, 0.055, 0.33, 0.02, h.second, false, -0.1);
-      b.box(0, 0.64, 0.112, 0.17, 0.05, 0.02, h.second);
-      b.ring(0, 0.555, 0, 0.128, 0.018, LEATHER, false, PI / 2, PI * 2, 0, 0.8);
-      b.lathe([[0.13, 0.73], [0.1, 0.8], [0.075, 0.84]], STEEL, true, 16);
-      b.ball(0, 0.9, 0, 0.1, STEEL, true); b.ball(0, 0.9, 0.022, 0.09, SKIN);
-      face(b, 0.9, 0.088, 0.022);
-      b.lathe([[0.17, 0.925], [0.165, 0.94], [0.1, 0.96], [0.085, 1.02], [0.03, 1.06], [0, 1.065]], STEEL, true, 20);
-      b.limb([-0.15, 0.73, 0], [-0.2, 0.6, 0.09], 0.05, 0.042, STEEL, true);
-      b.limb([-0.2, 0.6, 0.09], [-0.12, 0.57, 0.18], 0.042, 0.036, STEEL, true);
-      b.push(-0.13, 0.56, 0.225, 0, -0.25); shield(b, h, 0.95); b.pop();
-      b.part = 'arm'; // origin at the shoulder
-      b.limb([0, 0, 0], [0.06, -0.14, 0.05], 0.05, 0.042, STEEL, true);
-      b.limb([0.06, -0.14, 0.05], [0.06, -0.1, 0.17], 0.042, 0.036, STEEL, true);
-      b.ball(0.06, -0.1, 0.19, 0.042, LEATHER);
-      b.limb([0.06, -0.56, 0.19], [0.06, 0.55, 0.19], 0.014, 0.014, WOOD);
-      b.cyl(0.06, 0.55, 0.19, 0.036, 0, 0.17, STEEL, true, 4); b.ball(0.06, 0.55, 0.19, 0.026, GOLD, true);
-      return { pivot: [0.15, 0.73, 0], height: 1.12 };
+      const k = h.kind, small = k === 'spore';
+      pair(s => { b.limb([s * 0.075, 0.38, 0], [s * 0.09, 0.2, 0.02], small ? 0.07 : 0.058, 0.045, h.skin); b.ball(s * 0.09, 0.15, 0.04, 0.055, k === 'ember' ? DARK : h.dark, false, 0.7, 1.4); });
+      if (k === 'ember') { b.lathe([[0.18, 0.32], [0.14, 0.46], [0.17, 0.66], [0.14, 0.77], [0, 0.8]], h.main, false, 18, 1, 0.78); pair(s => b.ball(s * 0.17, 0.74, 0, 0.075, h.metal, true, 0.8)); }
+      if (k === 'tide') { b.ball(0, 0.55, -0.03, 0.18, h.main, false, 1.25, 0.95); for (let i = 0; i < 4; i++) b.ball(0, 0.42 + i * 0.09, 0.075, 0.1, h.second, false, 0.42, 0.75); }
+      if (k === 'hive') { for (let i = 0; i < 4; i++) b.ball(0, 0.38 + i * 0.06, -0.05 - (3 - i) * 0.02, 0.15 - Math.abs(i - 1) * 0.015, i % 2 ? h.skin : h.main, false, 0.55); b.ball(0, 0.68, 0, 0.14, h.main, false, 0.9); pair(s => wing(b, s * 0.05, 0.7, -0.12, 0.21, 0.07, -s * 0.75, s * 0.3)); }
+      if (small) { b.lathe([[0.17, 0.3], [0.185, 0.42], [0.13, 0.66], [0.1, 0.78]], h.skin, false, 20); b.lathe([[0.2, 0.34], [0.165, 0.52], [0.12, 0.72]], h.main, false, 18); b.ring(0, 0.5, 0, 0.17, 0.018, h.second); }
+      HEAD[k](b, h, 0.89, 0.1, 0);
+      b.limb([-0.15, 0.72, 0], [-0.2, 0.6, 0.09], 0.048, 0.04, h.sleeve); b.limb([-0.2, 0.6, 0.09], [-0.13, 0.57, 0.18], 0.04, 0.034, h.skin);
+      b.push(-0.14, 0.56, 0.235, 0, -0.25); shield(b, h); b.pop();
+      b.part = 'arm';
+      arm(b, h, 0.048, [0.06, -0.14, 0.05], [0.07, -0.1, 0.19]);
+      b.limb([0.07, -0.56, 0.19], [0.07, 0.42, 0.19], 0.015, 0.015, WOOD); b.push(0.07, 0.42, 0.19); blade(b, h, 0.95); b.pop();
+      return { pivot: [0.15, 0.73, 0], height: 1.2 };
     },
-    // Mounted knight on a rearing, caparisoned charger with couched lance.
+    // Beast rider.
     2(b, h) {
       base(b, h, 0.37);
-      b.push(0, 0.44, -0.08, -0.36);
-      b.ball(0, 0.12, 0, 0.17, h.main, false, 1, 1.75);
-      // caparison: an open skirt draped from the barrel
-      b.add(new T.CylinderGeometry(0.16, 0.235, 0.3, 26, 1, true), h.main, false, b.at(0, 0.02, 0, 0.9, 1, 1.55));
-      b.add(new T.CylinderGeometry(0.15, 0.225, 0.29, 26, 1, true).scale(-1, 1, 1), h.dark, false, b.at(0, 0.02, 0, 0.9, 1, 1.55));
-      b.add(new T.TorusGeometry(0.235, 0.018, 6, 30), h.second, false, b.at(0, -0.13, 0, 0.9, 1.55, 1, PI / 2));
-      for (let i = 0; i < 10; i++) { const a = (i + 0.5) / 10 * PI * 2; b.ball(Math.sin(a) * 0.205, -0.02, Math.cos(a) * 0.335, 0.03, h.second, false, 1, 0.7); }
-      // hind legs planted, forelegs pawing
-      const coat = h.charge === 'saltire' ? 0x4a4652 : h.charge === 'cross' ? 0xe8e2d6 : h.charge === 'bend' ? 0x7a4a26 : 0x8b8f99;
-      b.pop();
-      for (const s of [-1, 1]) {
-        b.limb([s * 0.1, 0.4, -0.26], [s * 0.11, 0.27, -0.14], 0.065, 0.045, coat);
-        b.limb([s * 0.11, 0.27, -0.14], [s * 0.11, 0.15, -0.2], 0.042, 0.034, coat);
-        b.cyl(s * 0.11, 0.11, -0.19, 0.05, 0.038, 0.05, DARK);
-        b.limb([s * 0.09, 0.58, 0.2], [s * 0.1, 0.55, 0.38 + s * 0.02], 0.055, 0.04, coat);
-        b.limb([s * 0.1, 0.55, 0.38 + s * 0.02], [s * 0.1, 0.4 + s * 0.03, 0.36], 0.038, 0.03, coat);
-        b.ball(s * 0.1, 0.37 + s * 0.03, 0.36, 0.042, DARK);
-      }
-      // neck, head, mane
-      b.limb([0, 0.68, 0.14], [0, 0.98, 0.3], 0.135, 0.085, h.main);
-      b.ring(0, 0.83, 0.22, 0.118, 0.016, h.second, false, 1.08);
-      b.limb([0, 1.02, 0.31], [0, 0.88, 0.5], 0.088, 0.052, coat);
-      b.ball(0, 0.865, 0.515, 0.055, coat, false, 0.9);
-      b.limb([0, 1.07, 0.35], [0, 0.95, 0.485], 0.05, 0.034, h.metal, true); // chamfron
-      b.cyl(0, 1.08, 0.4, 0.018, 0, 0.12, GOLD, true, 6);
-      for (const s of [-1, 1]) {
-        b.cyl(s * 0.05, 1.08, 0.28, 0.026, 0, 0.09, coat, false, 6);
-        b.ball(s * 0.078, 1.0, 0.36, 0.016, DARK);
-        b.limb([s * 0.052, 0.89, 0.48], [s * 0.1, 0.92, 0.12], 0.009, 0.009, LEATHER, false, false);
-      }
-      for (let i = 0; i < 6; i++) b.ball(0, 1.1 - i * 0.075, 0.25 - i * 0.042, 0.045, DARK, false, 1.1, 0.9, 0.5);
-      b.limb([0, 0.47, -0.36], [0, 0.42, -0.45], 0.04, 0.05, DARK); b.limb([0, 0.42, -0.45], [0, 0.2, -0.43], 0.05, 0.015, DARK);
-      // saddle and rider
-      b.box(0, 0.63, -0.19, 0.2, 0.15, 0.04, LEATHER, false, -0.5);
-      for (const s of [-1, 1]) {
-        b.limb([s * 0.08, 0.68, -0.06], [s * 0.2, 0.56, 0.1], 0.065, 0.05, STEEL, true);
-        b.limb([s * 0.2, 0.56, 0.1], [s * 0.215, 0.38, 0.05], 0.045, 0.034, STEEL, true);
-        b.ball(s * 0.215, 0.35, 0.09, 0.036, STEEL, true, 0.7, 1.9);
-      }
-      b.push(0, 0.66, -0.08);
-      b.lathe([[0.15, -0.04], [0.12, 0.06], [0.11, 0.12], [0.145, 0.27], [0.12, 0.34], [0, 0.38]], h.main, false, 20, 1, 0.8);
-      b.box(0, 0.17, 0.112, 0.045, 0.28, 0.02, h.second); b.box(0, 0.24, 0.112, 0.16, 0.045, 0.02, h.second);
-      b.ring(0, 0.09, 0, 0.115, 0.016, GOLD, true, PI / 2, PI * 2, 0, 0.8);
-      for (const s of [-1, 1]) b.ball(s * 0.155, 0.31, 0, 0.066, STEEL, true);
-      b.lathe([[0.1, 0.36], [0.105, 0.42], [0.112, 0.52], [0.1, 0.6], [0.05, 0.635], [0, 0.64]], h.metal, true, 20); // great helm
-      b.box(0, 0.525, 0.105, 0.17, 0.016, 0.03, DARK); b.box(0, 0.49, 0.112, 0.018, 0.22, 0.016, GOLD, true);
-      for (let i = 0; i < 6; i++) b.ball(0, 0.66 + Math.sin(i / 5 * PI) * 0.09, 0.09 - i * 0.05, 0.04, i % 2 ? h.second : h.main, false, 1.3, 1, 0.6);
-      b.limb([-0.155, 0.3, 0], [-0.24, 0.17, 0.05], 0.048, 0.042, STEEL, true);
-      b.push(-0.25, 0.16, 0.12, 0, -0.75); shield(b, h, 0.95); b.pop();
-      b.pop();
+      const y = MOUNT[h.kind](b, h), z = -0.1;
+      pair(s => { b.limb([s * 0.07, y + 0.05, z], [s * 0.2, y - 0.05, z + 0.12], 0.055, 0.045, h.sleeve); b.limb([s * 0.2, y - 0.05, z + 0.12], [s * 0.21, y - 0.2, z + 0.08], 0.042, 0.034, h.skin); b.ball(s * 0.21, y - 0.22, z + 0.11, 0.038, DARK, false, 0.7, 1.6); });
+      b.push(0, y, z);
+      b.lathe([[0.13, -0.03], [0.1, 0.08], [0.14, 0.25], [0.11, 0.32], [0, 0.35]], h.main, false, 18, 1, 0.8); b.ring(0, 0.08, 0, 0.108, 0.018, GOLD, true, PI / 2, PI * 2, 0, 0.8); b.box(0, 0.19, 0.105, 0.07, 0.13, 0.02, h.second, false, 0.12);
+      pair(s => b.ball(s * 0.145, 0.28, 0, 0.06, h.metal, true));
+      b.push(0, 0, 0.02); HEAD[h.kind](b, h, 0.44, 0.09, 1); b.pop();
+      b.limb([-0.15, 0.27, 0], [-0.24, 0.15, 0.06], 0.045, 0.038, h.sleeve); b.push(-0.25, 0.13, 0.13, 0, -0.7); shield(b, h); b.pop(); b.pop();
       b.part = 'arm';
-      b.limb([0, 0, 0], [0.09, -0.13, -0.02], 0.05, 0.042, STEEL, true);
-      b.limb([0.09, -0.13, -0.02], [0.07, -0.13, 0.1], 0.042, 0.036, STEEL, true);
-      b.limb([0.07, -0.21, -0.18], [0.07, 0.29, 0.86], 0.024, 0.012, h.second);
-      b.add(new T.ConeGeometry(0.06, 0.09, 14), h.metal, true, b.at(0.07, -0.1, 0.1, 1, 1, 1, 1.12));
-      b.limb([0.07, 0.29, 0.86], [0.07, 0.33, 0.95], 0.02, 0.003, STEEL, true, false);
-      const pen = new T.Shape(); pen.moveTo(0, 0); pen.lineTo(0, 0.13); pen.lineTo(-0.3, 0.1); pen.lineTo(-0.2, 0.065); pen.lineTo(-0.3, 0.02);
-      b.add(new T.ExtrudeGeometry(pen, { depth: 0.008, bevelEnabled: false }), h.main, false, b.at(0.066, 0.24, 0.8, 1, 1, 1, 0, -PI / 2, 0));
-      return { pivot: [0.155, 0.97, -0.08], height: 1.42 };
+      arm(b, h, 0.046, [0.08, -0.12, 0], [0.08, -0.1, 0.12]);
+      b.limb([0.08, -0.22, -0.18], [0.08, 0.16, 0.66], 0.022, 0.016, WOOD); b.push(0.08, 0.16, 0.66, 1.15); blade(b, h, 0.95); b.pop();
+      return { pivot: [0.15, y + 0.27, z], height: y + 0.75 };
     },
-    // Bishop: cope, mitre and crozier.
+    // Spellcaster with a staff.
     3(b, h) {
       base(b, h, 0.34);
-      b.lathe([[0.25, 0.12], [0.235, 0.22], [0.2, 0.45], [0.16, 0.7]], WHITE);
-      b.ring(0, 0.16, 0, 0.246, 0.018, GOLD, true);
-      // cope: open at the front
-      const cope = new T.LatheGeometry([[0.3, 0.14], [0.27, 0.3], [0.22, 0.6], [0.195, 0.8], [0.12, 0.93], [0.07, 0.95]].map(p => new T.Vector2(...p)), 28, 0.42, PI * 2 - 0.84);
-      b.add(cope, h.main);
-      b.add(cope.clone().scale(0.96, 1, 0.96), h.dark);
-      for (const s of [-1, 1]) {
-        b.limb([s * 0.125, 0.15, 0.275], [s * 0.09, 0.6, 0.2], 0.017, 0.017, GOLD, true);
-        b.limb([s * 0.09, 0.6, 0.2], [s * 0.05, 0.92, 0.075], 0.017, 0.017, GOLD, true);
-        b.box(s * 0.045, 0.45, 0.2, 0.045, 0.44, 0.014, h.second === WHITE ? h.main : h.second, false, -0.15);
-      }
-      b.ball(0, 0.8, 0.165, 0.032, 0xb0252f, true);
-      b.lathe([[0.1, 0.9], [0.08, 0.96], [0.05, 0.99]], WHITE, false, 16);
-      b.ball(0, 1.05, 0.01, 0.1, SKIN); face(b, 1.05, 0.098, 0.01);
-      b.ball(0, 0.985, 0.06, 0.07, 0xe8e4dc, false, 1.1, 0.8);
-      const mit = new T.Shape();
-      mit.moveTo(-0.1, 0); mit.lineTo(0.1, 0); mit.quadraticCurveTo(0.175, 0.17, 0, 0.36); mit.quadraticCurveTo(-0.175, 0.17, -0.1, 0);
-      for (const s of [1, -1]) {
-        b.push(0, 1.1, s * 0.055 + 0.005, s * 0.1);
-        b.add(new T.ExtrudeGeometry(mit, { depth: 0.035, bevelEnabled: true, bevelSize: 0.015, bevelThickness: 0.015, bevelSegments: 2 }), WHITE, false, b.at(0, 0, -0.018));
-        b.box(0, 0.15, s * 0.037, 0.032, 0.27, 0.02, GOLD, true); b.box(0, 0.17, s * 0.037, 0.15, 0.032, 0.02, GOLD, true);
-        b.pop();
-      }
-      b.add(new T.CylinderGeometry(0.113, 0.108, 0.05, 20), GOLD, true, b.at(0, 1.12, 0.005, 1, 1, 0.95));
-      // left hand raised in blessing
-      b.limb([-0.17, 0.83, 0.02], [-0.24, 0.72, 0.16], 0.065, 0.075, h.main);
-      b.limb([-0.24, 0.72, 0.16], [-0.215, 0.87, 0.25], 0.065, 0.042, WHITE);
-      b.ball(-0.21, 0.92, 0.26, 0.04, SKIN); b.limb([-0.205, 0.93, 0.26], [-0.2, 1.01, 0.265], 0.014, 0.012, SKIN);
+      const k = h.kind;
+      b.lathe([[0.27, 0.12], [0.24, 0.22], [0.18, 0.55], [0.15, 0.8], [0.08, 0.92]], h.second, false, 26);
+      const cope = new T.LatheGeometry([[0.3, 0.13], [0.27, 0.3], [0.21, 0.6], [0.19, 0.8], [0.1, 0.94]].map(p => new T.Vector2(...p)), 26, 0.5, PI * 2 - 1);
+      b.add(cope, h.main); b.add(cope.clone().scale(0.96, 1, 0.96), h.dark);
+      around(9, (a, i) => { const s = Math.sin(a) * 0.285, c = Math.cos(a) * 0.285; if (k === 'ember') b.cyl(s, 0.15, c, 0.035, 0, 0.14 + i % 2 * 0.06, h.magic, false, 5); else if (k === 'tide') b.ball(s, 0.17, c, 0.034, WHITE, true); else if (k === 'hive') b.push(0, 0.24, 0, 0, a).push(0, 0, 0.275, PI / 2 - 0.12).cyl(0, 0, 0, 0.042, 0.042, 0.014, h.second, false, 6).pop().pop(); else b.ball(s, 0.2 + i % 2 * 0.09, c * 0.97, 0.035, h.second); }, 0.5, PI * 2 - 1);
+      b.ring(0, 0.6, 0, 0.195, 0.02, GOLD, true); b.ball(0, 0.6, 0.2, 0.034, h.magic, true); b.box(0, 0.42, 0.21, 0.06, 0.3, 0.014, h.main, false, -0.17);
+      if (k === 'hive') pair(s => wing(b, s * 0.07, 0.8, -0.18, 0.26, 0.085, -s * 0.7, s * 0.3));
+      if (k === 'tide') around(5, a => b.push(0, 0, 0, 0, a).limb([0, 0.88, 0.1], [0, 1.02, 0.24], 0.03, 0.008, h.second).pop(), PI / 2 + 0.3, PI - 0.6);
+      b.ball(0, 0.93, 0, 0.07, h.skin); HEAD[k](b, h, 1.05, 0.11, 2);
+      b.limb([-0.16, 0.82, 0.02], [-0.24, 0.71, 0.16], 0.06, 0.07, h.main); b.limb([-0.24, 0.71, 0.16], [-0.22, 0.85, 0.26], 0.05, 0.036, h.skin); b.ball(-0.22, 0.94, 0.28, 0.05, h.magic, true); b.ring(-0.22, 0.94, 0.28, 0.075, 0.007, h.magic, true, 1);
       b.part = 'arm';
-      b.limb([0, 0, 0], [0.08, -0.12, 0.11], 0.065, 0.072, h.main);
-      b.limb([0.08, -0.12, 0.11], [0.08, -0.06, 0.21], 0.062, 0.045, WHITE);
-      b.ball(0.08, -0.05, 0.24, 0.042, SKIN);
-      b.limb([0.08, -0.7, 0.24], [0.08, 0.46, 0.24], 0.016, 0.016, GOLD, true);
-      b.ball(0.08, 0.44, 0.24, 0.035, GOLD, true);
-      b.ring(0.08 - 0.085, 0.5, 0.24, 0.085, 0.018, GOLD, true, 0, PI * 1.45, 0);
-      b.ring(0.08 - 0.075, 0.5, 0.24, 0.042, 0.015, GOLD, true, 0, PI * 1.5, PI * 1.3);
-      return { pivot: [0.17, 0.83, 0.02], height: 1.5 };
+      b.limb([0, 0, 0], [0.09, -0.12, 0.11], 0.06, 0.068, h.main); b.limb([0.09, -0.12, 0.11], [0.1, -0.06, 0.23], 0.05, 0.038, h.skin);
+      b.limb([0.1, -0.7, 0.24], [0.1, 0.42, 0.24], 0.018, 0.016, WOOD); b.push(0.1, 0.44, 0.24);
+      if (k === 'ember') { b.cyl(0, 0, 0, 0.03, 0.075, 0.07, h.metal, true, 8); b.cyl(0, 0.06, 0, 0.06, 0, 0.17, h.magic, false, 6); b.cyl(0.02, 0.06, 0.01, 0.035, 0, 0.11, 0xffd05a, false, 5); }
+      if (k === 'tide') { trail(b, 14, t => [Math.sin(t * 7) * 0.075 * (1 - t * 0.5), t * 0.16, Math.cos(t * 7) * 0.075 * (1 - t * 0.5), 0.026 * (1 - t * 0.4)], 0xf07a5e); b.ball(0, 0.08, 0, 0.05, WHITE, true); }
+      if (k === 'hive') { for (let i = 0; i < 4; i++) b.ball(0, 0.01 + i * 0.042, 0, i === 0 || i === 3 ? 0.045 : 0.062, 0xe2901c, true, 0.36); b.ring(0, 0.075, 0, 0.1, 0.01, GOLD, true, 0); }
+      if (k === 'spore') { b.limb([0, 0, 0], [-0.03, 0.12, 0], 0.016, 0.014, WOOD); b.limb([-0.03, 0.12, 0], [-0.13, 0.13, 0], 0.014, 0.012, WOOD); b.ball(-0.13, 0.05, 0, 0.055, h.magic, true, 1.2); b.ring(-0.13, 0.11, 0, 0.035, 0.012, h.metal, true); b.ring(-0.13, -0.01, 0, 0.035, 0.012, h.metal, true); }
+      b.pop();
+      return { pivot: [0.17, 0.82, 0.02], height: 1.45 };
     },
-    // Rook: castle tower.
+    // Stronghold.
     4(b, h) {
       base(b, h, 0.38);
-      b.lathe([[0.33, 0.12], [0.315, 0.2], [0.27, 0.3], [0.255, 0.82], [0.27, 0.86], [0.325, 0.94], [0.325, 1.04], [0.25, 1.04], [0.25, 0.98], [0, 0.98]], STONE, false, 28);
-      for (let r = 0; r < 5; r++) for (let i = 0; i < 9; i++) { // scattered darker ashlar
-        const a = (i + (r % 2) * 0.5) / 9 * PI * 2 + 0.17;
-        if ((i * 7 + r * 5) % 4 < 2) b.push(0, 0.35 + r * 0.105, 0, 0, a).box(0, 0, 0.258, 0.1, 0.06, 0.016, (i + r) % 3 ? STONE2 : 0xdcd5c4).pop();
-      }
-      for (let i = 0; i < 8; i++) {
-        const a = i / 8 * PI * 2 + PI / 8;
-        b.push(0, 1.09, 0, 0, a).box(0, 0, 0.287, 0.13, 0.13, 0.075, STONE).box(0, 0.07, 0.287, 0.145, 0.02, 0.09, STONE2).pop();
-        b.push(0, 0.885, 0, 0, a + PI / 8).box(0, 0, 0.29, 0.045, 0.08, 0.07, STONE2).pop();
-      }
-      // gate with portcullis
-      b.box(0, 0.24, 0.285, 0.18, 0.24, 0.06, STONE2, false, -0.1); b.push(0, 0.35, 0.255, PI / 2).cyl(0, 0, 0, 0.09, 0.09, 0.05, STONE2, false, 20).pop();
-      b.box(0, 0.23, 0.31, 0.12, 0.22, 0.03, DARK, false, -0.1); b.push(0, 0.34, 0.275, PI / 2).cyl(0, 0, 0, 0.06, 0.06, 0.04, DARK, false, 20).pop();
-      for (const x of [-0.035, 0, 0.035]) b.box(x, 0.255, 0.322, 0.01, 0.24, 0.012, STEEL, true, -0.1);
-      for (const y of [0.18, 0.25, 0.32]) b.box(0, y, 0.33 - (y - 0.18) * 0.1, 0.12, 0.01, 0.01, STEEL, true);
-      for (const a of [PI / 2, -PI / 2, PI]) b.push(0, 0.62, 0, 0, a).box(0, 0, 0.255, 0.03, 0.15, 0.02, DARK).box(0, 0, 0.255, 0.08, 0.025, 0.02, DARK).pop();
-      b.push(0, 0.66, 0.275).box(0, 0, 0, 0.17, 0.3, 0.016, h.main); // hanging banner
-      b.push(0, 0.01, -0.01, 0, 0, 0, 0.62); shield(b, { ...h, main: h.main }, 1); b.pop();
-      b.box(0, 0.155, 0, 0.2, 0.02, 0.03, GOLD, true).box(0, -0.155, 0.002, 0.17, 0.025, 0.018, h.second).pop();
-      b.cyl(0, 0.98, 0, 0.19, 0.19, 0.14, STONE2, false, 20);
-      b.cyl(0, 1.12, 0, 0.235, 0.0, 0.32, h.main, false, 20); b.ring(0, 1.125, 0, 0.232, 0.014, h.second);
-      b.part = 'arm'; // flag, pivoting on its pole
-      b.limb([0, -0.05, 0], [0, 0.3, 0], 0.011, 0.011, WOOD); b.ball(0, 0.31, 0, 0.024, GOLD, true);
+      TOWER[h.kind](b, h);
+      b.box(0, 0.24, 0.29, 0.17, 0.24, 0.07, h.dark, false, -0.06); b.push(0, 0.35, 0.25, PI / 2).cyl(0, 0, 0, 0.085, 0.085, 0.07, h.dark, false, 18).pop();
+      b.box(0, 0.23, 0.32, 0.11, 0.22, 0.03, DARK, false, -0.06); b.ball(0.03, 0.24, 0.34, 0.013, GOLD, true);
+      b.part = 'arm';
+      b.limb([0, -0.25, 0], [0, 0.3, 0], 0.012, 0.012, WOOD); b.ball(0, 0.31, 0, 0.026, h.magic, true);
       const f = new T.Shape(); f.moveTo(0, 0.28); f.lineTo(0.27, 0.24); f.lineTo(0.19, 0.19); f.lineTo(0.27, 0.13); f.lineTo(0, 0.11);
-      b.add(new T.ExtrudeGeometry(f, { depth: 0.01, bevelEnabled: false }), h.main);
-      b.box(0.08, 0.195, 0.005, 0.04, 0.15, 0.018, h.second);
-      return { pivot: [0, 1.42, 0], height: 1.6, flag: true };
+      b.add(new T.ExtrudeGeometry(f, { depth: 0.01, bevelEnabled: false }), h.main); b.box(0.08, 0.195, 0.005, 0.04, 0.15, 0.018, h.second);
+      return { pivot: [0, 1.28, 0], height: 1.55, flag: true };
     },
-    // Queen: gown, veil, crown and sceptre.
+    // Queen: each gown is grown rather than sewn.
     5(b, h) {
       base(b, h, 0.36);
-      b.lathe([[0.32, 0.12], [0.3, 0.17], [0.235, 0.36], [0.16, 0.6], [0.108, 0.78], [0.125, 0.88], [0.142, 0.96], [0.12, 1.04], [0.05, 1.08], [0, 1.08]], h.main, false, 32);
-      b.ring(0, 0.15, 0, 0.313, 0.02, h.second); b.ring(0, 0.195, 0, 0.293, 0.009, GOLD, true);
-      for (let i = 0; i < 9; i++) { const a = (i + 0.5) / 9 * PI * 2; b.push(0, 0, 0, 0, a).limb([0, 0.18, 0.293], [0, 0.6, 0.152], 0.017, 0.006, h.dark, false, false).pop(); }
-      b.push(0, 0, 0); b.box(0, 0.44, 0.214, 0.09, 0.56, 0.02, h.second, false, -0.35); b.pop();
-      b.ring(0, 0.775, 0, 0.112, 0.018, GOLD, true); b.limb([0, 0.77, 0.12], [0, 0.55, 0.2], 0.014, 0.011, GOLD, true); b.ball(0, 0.54, 0.205, 0.022, GOLD, true);
-      b.ball(0, 1.05, 0.03, 0.075, SKIN, false, 0.6); b.ring(0, 1.045, 0.02, 0.078, 0.012, GOLD, true, PI / 2 + 0.25);
-      b.cyl(0, 1.06, 0.005, 0.042, 0.038, 0.09, SKIN);
-      b.ball(0, 1.2, 0.01, 0.094, SKIN, false, 1.1); face(b, 1.2, 0.092, 0.012); b.ball(0, 1.165, 0.104, 0.018, 0xb5353a, false, 0.6);
-      const hair = h.charge === 'saltire' ? 0x1d1719 : h.charge === 'chevron' ? 0xd9a441 : h.charge === 'cross' ? 0x9c3d1a : 0x4f2d18;
-      b.ball(0, 1.225, -0.022, 0.108, hair, false, 1.05);
-      for (const s of [-1, 1]) { b.ball(s * 0.09, 1.17, 0.015, 0.042, hair, false, 1.5); for (let i = 0; i < 5; i++) b.ball(s * 0.095, 1.09 - i * 0.055, 0.05 + i * 0.016, 0.027, hair); }
-      const veil = new T.LatheGeometry([[0.24, 0.42], [0.18, 0.75], [0.135, 1.1], [0.118, 1.28]].map(p => new T.Vector2(...p)), 18, PI * 0.62, PI * 0.76);
-      b.add(veil, WHITE); b.add(veil.clone().scale(0.97, 1, 0.97), 0xe2d9c8);
-      crown(b, 1.28, 0.088, 8, h.main);
-      b.limb([-0.13, 0.98, 0], [-0.2, 0.84, 0.06], 0.045, 0.045, h.main); b.limb([-0.2, 0.84, 0.06], [-0.06, 0.8, 0.155], 0.05, 0.034, h.second);
-      b.ball(-0.04, 0.8, 0.165, 0.03, SKIN);
+      const k = h.kind;
+      if (k === 'ember') for (let i = 0; i < 4; i++) { b.lathe([[0.31 - i * 0.05, 0.13 + i * 0.15], [0.2 - i * 0.03, 0.34 + i * 0.14], [0.1, 0.42 + i * 0.12]], i % 2 ? h.dark : h.main, false, 14); around(11, a => b.cyl(Math.sin(a + i) * (0.3 - i * 0.05), 0.13 + i * 0.15, Math.cos(a + i) * (0.3 - i * 0.05), 0.035, 0, 0.13, i % 2 ? 0xffa62e : h.magic, false, 5)); }
+      if (k === 'tide') { b.lathe([[0.25, 0.42], [0.32, 0.38], [0.31, 0.48], [0.22, 0.64], [0.1, 0.76]], h.main); b.lathe([[0.15, 0.12], [0.13, 0.5]], h.dark); around(12, (a, i) => trail(b, 9, t => [Math.sin(a) * (0.27 + Math.sin(t * 6 + i) * 0.025), 0.42 - t * 0.28, Math.cos(a) * (0.27 + Math.sin(t * 6 + i) * 0.025), 0.022 * (1 - t * 0.4)], i % 2 ? h.second : 0x8fd8ea)); b.ring(0, 0.4, 0, 0.31, 0.02, h.second); }
+      if (k === 'hive') { for (let i = 0; i < 7; i++) b.ring(0, 0.18 + i * 0.09, 0, [0.22, 0.225, 0.21, 0.18, 0.145, 0.105, 0.07][i], 0.075 - i * 0.003, i % 2 ? h.skin : h.main); b.cyl(0, 0.13, 0, 0.24, 0.05, 0.6, h.skin); pair(s => { wing(b, s * 0.05, 0.92, -0.12, 0.27, 0.1, -s * 0.85, s * 0.25); wing(b, s * 0.05, 0.84, -0.12, 0.2, 0.075, -s * 1.6, s * 0.25); }); }
+      if (k === 'spore') { b.lathe([[0.31, 0.13], [0.24, 0.3], [0.15, 0.6], [0.1, 0.76]], h.main); for (let i = 0; i < 3; i++) { const y = 0.24 + i * 0.17, r = 0.33 - i * 0.055; b.lathe([[r * 0.72, y + 0.09], [r * 0.95, y + 0.03], [r, y - 0.02], [r * 0.9, y - 0.02]], i % 2 ? h.second : 0xcbbccd, false, 24); around(10, a => b.ball(Math.sin(a) * r, y - 0.015, Math.cos(a) * r, 0.018, h.magic, true)); } }
+      b.lathe([[0.1, 0.74], [0.095, 0.8], [0.14, 0.95], [0.11, 1.03], [0.04, 1.07], [0, 1.07]], h.main, false, 24, 1, 0.85); b.ring(0, 0.79, 0, 0.1, 0.02, GOLD, true, PI / 2, PI * 2, 0, 0.9); b.ball(0, 0.94, 0.12, 0.028, h.magic, true);
+      b.cyl(0, 1.04, 0, 0.042, 0.038, 0.08, h.skin); HEAD[k](b, h, 1.18, 0.098, 3); if (k === 'spore') crown(b, h, 1.32, 0.075); else crown(b, h, 1.255, 0.082);
+      b.limb([-0.13, 0.98, 0], [-0.22, 0.84, 0.05], 0.042, 0.04, h.sleeve); b.limb([-0.22, 0.84, 0.05], [-0.1, 0.79, 0.16], 0.038, 0.03, h.skin);
       b.part = 'arm';
-      b.limb([0, 0, 0], [0.1, -0.1, 0.07], 0.045, 0.045, h.main); b.limb([0.1, -0.1, 0.07], [0.12, 0.02, 0.18], 0.05, 0.032, h.second);
-      b.ball(0.12, 0.045, 0.19, 0.031, SKIN);
-      b.limb([0.12, -0.12, 0.17], [0.12, 0.3, 0.22], 0.013, 0.013, GOLD, true);
-      b.ball(0.12, 0.35, 0.226, 0.05, 0x6fd6e8, true); b.ring(0.12, 0.35, 0.226, 0.053, 0.009, GOLD, true); b.ring(0.12, 0.35, 0.226, 0.053, 0.009, GOLD, true, 0);
-      return { pivot: [0.13, 0.98, 0], height: 1.52 };
+      arm(b, h, 0.042, [0.1, -0.1, 0.07], [0.13, 0.04, 0.19]);
+      b.limb([0.13, -0.12, 0.17], [0.13, 0.28, 0.22], 0.013, 0.013, GOLD, true); b.ball(0.13, 0.34, 0.226, 0.055, h.magic, true); pair(s => b.limb([0.13, 0.27, 0.22], [0.13 + s * 0.08, 0.38, 0.226], 0.014, 0.006, GOLD, true));
+      return { pivot: [0.13, 0.98, 0], height: 1.55 };
     },
-    // King: ermine mantle, beard, crown, orb and greatsword.
+    // Warlord-king with a two-handed weapon.
     6(b, h) {
       base(b, h, 0.38);
-      for (const s of [-1, 1]) b.ball(s * 0.09, 0.15, 0.2, 0.06, LEATHER, false, 0.7, 1.5);
-      b.lathe([[0.235, 0.15], [0.225, 0.35], [0.185, 0.62], [0.155, 0.75], [0.185, 0.95], [0.16, 1.07], [0.06, 1.12], [0, 1.12]], h.main, false, 28, 1, 0.88);
-      b.box(0, 0.45, 0.185, 0.08, 0.6, 0.02, h.second, false, -0.12); b.ring(0, 0.17, 0, 0.233, 0.024, WHITE, false, PI / 2, PI * 2, 0, 0.88);
-      b.ring(0, 0.75, 0, 0.16, 0.024, LEATHER, false, PI / 2, PI * 2, 0, 0.88); b.box(0, 0.75, 0.155, 0.07, 0.06, 0.02, GOLD, true);
-      const cape = new T.LatheGeometry([[0.34, 0.13], [0.3, 0.4], [0.25, 0.8], [0.22, 1.02]].map(p => new T.Vector2(...p)), 24, PI * 0.5, PI);
-      b.add(cape, h.dark); b.add(cape.clone().scale(0.97, 1, 0.97), h.second);
-      const hem = new T.TorusGeometry(0.335, 0.026, 8, 24, PI); b.add(hem, WHITE, false, b.at(0, 0.145, 0, 1, 1, 1, -PI / 2, 0, 0));
-      b.lathe([[0.245, 0.95], [0.255, 0.985], [0.2, 1.07], [0.11, 1.13], [0.06, 1.13]], WHITE, false, 28, 1, 0.92);
-      for (let i = 0; i < 12; i++) { const a = i / 12 * PI * 2; b.ball(Math.sin(a) * 0.235, 1.015 + (i % 2) * 0.03, Math.cos(a) * 0.212, 0.015, DARK, false, 1.7); }
-      b.ball(0, 1.24, 0.01, 0.104, SKIN, false, 1.1); face(b, 1.25, 0.1, 0.012);
-      const hair = h.charge === 'saltire' ? 0x8a8a92 : h.charge === 'bend' ? 0x6b3a1c : h.charge === 'chevron' ? 0xc9943a : 0xe7e2d8;
-      b.ball(0, 1.25, -0.03, 0.114, hair, false, 1.1);
-      b.ball(0, 1.165, 0.075, 0.072, hair, false, 1.3, 0.7); b.cyl(0, 1.02, 0.1, 0.012, 0.05, 0.12, hair);
-      for (const s of [-1, 1]) b.ball(s * 0.034, 1.205, 0.112, 0.024, hair, false, 0.6, 0.7, 1.5);
-      crown(b, 1.32, 0.112, 8, 0xa51f2b);
-      b.ring(0, 1.36, 0, 0.11, 0.012, GOLD, true, 0, PI); b.push(0, 0, 0, 0, PI / 2).ring(0, 1.36, 0, 0.11, 0.012, GOLD, true, 0, PI).pop();
-      b.ball(0, 1.485, 0, 0.026, GOLD, true); b.box(0, 1.54, 0, 0.018, 0.08, 0.018, GOLD, true); b.box(0, 1.545, 0, 0.055, 0.018, 0.018, GOLD, true);
-      b.limb([-0.19, 0.99, 0], [-0.27, 0.82, 0.07], 0.062, 0.062, h.main); b.limb([-0.27, 0.82, 0.07], [-0.18, 0.84, 0.22], 0.062, 0.05, h.main);
-      b.ball(-0.17, 0.85, 0.24, 0.04, SKIN); b.ball(-0.17, 0.92, 0.25, 0.058, GOLD, true); b.box(-0.17, 1.005, 0.25, 0.014, 0.06, 0.014, GOLD, true); b.box(-0.17, 1.01, 0.25, 0.045, 0.014, 0.014, GOLD, true);
+      const k = h.kind;
+      pair(s => { b.limb([s * 0.1, 0.46, 0], [s * 0.13, 0.2, 0.04], 0.09, 0.065, h.skin); b.ball(s * 0.13, 0.15, 0.08, 0.075, DARK, false, 0.7, 1.4); });
+      b.lathe([[0.24, 0.3], [0.2, 0.5], [0.17, 0.62], [0.24, 0.92], [0.18, 1.04], [0, 1.09]], h.main, false, 24, 1, 0.82);
+      b.box(0, 0.42, 0.17, 0.13, 0.32, 0.02, h.second, false, -0.15); b.ring(0, 0.61, 0, 0.18, 0.03, LEATHER, false, PI / 2, PI * 2, 0, 0.84); b.push(0, 0.61, 0.165, PI / 2).cyl(0, 0, 0, 0.055, 0.055, 0.025, GOLD, true, k === 'hive' ? 6 : 14).pop();
+      const cape = new T.LatheGeometry([[0.35, 0.13], [0.3, 0.45], [0.26, 0.85], [0.2, 1.05]].map(p => new T.Vector2(...p)), 20, PI * 0.55, PI * 0.9);
+      if (k === 'hive') pair(s => b.push(s * 0.1, 0.62, -0.2, 0.12, 0, s * 0.12).ball(0, 0, 0, 0.17, h.main, true, 2.5, 0.45, 0.85).ball(s * 0.02, 0.1, -0.06, 0.05, h.second, false, 1.4, 0.6).pop());
+      else { b.add(cape, h.dark); b.add(cape.clone().scale(0.97, 1, 0.97), h.second); }
+      pair(s => { // shoulders show the people
+        if (k === 'ember') { b.ball(s * 0.24, 0.98, 0, 0.11, h.metal, true, 0.8); for (let i = 0; i < 3; i++) b.limb([s * 0.24, 1.02, -0.06 + i * 0.06], [s * 0.33, 1.17, -0.08 + i * 0.08], 0.025, 0.004, h.magic); }
+        if (k === 'tide') for (let i = 0; i < 5; i++) b.limb([s * 0.18, 1, 0], [s * 0.34, 1.12 - i * 0.05, -0.12 + i * 0.06], 0.03, 0.035, i % 2 ? h.second : WHITE);
+        if (k === 'hive') b.push(s * 0.25, 0.99, 0, 0, 0, -s * 0.5).cyl(0, -0.03, 0, 0.115, 0.08, 0.08, h.second, false, 6).pop();
+        if (k === 'spore') { b.ball(s * 0.25, 0.99, 0, 0.12, h.main, false, 0.65); for (const [x, z] of [[0.02, 0.07], [0.06, -0.03], [-0.02, -0.06]]) b.ball(s * (0.25 + x), 1.055, z, 0.024, h.second, false, 0.6); }
+      });
+      b.push(0, 0, 0.03); HEAD[k](b, h, 1.18, 0.115, 4); b.pop();
+      if (k === 'spore') crown(b, h, 1.35, 0.1); else crown(b, h, 1.275, 0.095);
+      b.limb([-0.23, 0.96, 0], [-0.31, 0.78, 0.06], 0.07, 0.062, h.sleeve); b.limb([-0.31, 0.78, 0.06], [-0.25, 0.68, 0.2], 0.06, 0.05, h.skin); b.ball(-0.25, 0.67, 0.21, 0.055, h.skin);
       b.part = 'arm';
-      b.limb([0, 0, 0], [0.09, -0.16, 0.06], 0.062, 0.062, h.main); b.limb([0.09, -0.16, 0.06], [0.07, -0.12, 0.22], 0.062, 0.048, h.main);
-      b.ball(0.07, -0.11, 0.25, 0.042, LEATHER);
-      b.limb([0.07, -0.18, 0.25], [0.07, -0.01, 0.25], 0.016, 0.016, LEATHER); b.ball(0.07, -0.2, 0.25, 0.03, GOLD, true);
-      b.box(0.07, 0, 0.25, 0.2, 0.03, 0.035, GOLD, true); b.box(0.07, 0.29, 0.25, 0.052, 0.56, 0.016, STEEL, true);
-      b.add(new T.ConeGeometry(0.037, 0.09, 4), STEEL, true, b.at(0.07, 0.615, 0.25, 1, 1, 0.3, 0, PI / 4, 0)); b.box(0.07, 0.27, 0.25, 0.012, 0.46, 0.022, 0x8d95a3, true);
-      return { pivot: [0.19, 0.99, 0], height: 1.6 };
+      arm(b, h, 0.066, [0.07, -0.17, 0.06], [0.07, -0.12, 0.23]);
+      b.limb([0.07, -0.42, 0.24], [0.07, 0.34, 0.24], 0.02, 0.02, WOOD); b.ball(0.07, -0.43, 0.24, 0.03, GOLD, true);
+      b.push(0.07, 0.36, 0.24);
+      if (k === 'ember') { pair(s => b.push(s * 0.07, 0.03, 0, 0, 0, -s * PI / 2).cyl(0, -0.05, 0, 0.065, 0.09, 0.12, h.metal, true, 8).cyl(0, 0.07, 0, 0.07, 0.07, 0.012, h.magic, false, 8).pop()); b.cyl(0, 0.08, 0, 0.035, 0, 0.1, h.metal, true, 6); }
+      else if (k === 'spore') { b.lathe([[0.03, -0.02], [0.13, 0], [0.12, 0.06], [0.05, 0.13], [0, 0.14]], h.metal, true, 14); around(6, a => b.cyl(Math.sin(a) * 0.1, 0.06, Math.cos(a) * 0.1, 0.018, 0, 0.07, h.magic, true, 5)); }
+      else blade(b, h, 1.5);
+      b.pop();
+      return { pivot: [0.22, 0.97, 0], height: 1.55 };
     }
   };
 

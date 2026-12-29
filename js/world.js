@@ -327,16 +327,16 @@ const World = (() => {
     const dir = v.clone().sub(from).setY(0).normalize(), t = p.type, arm = p.arm, z0 = arm.position.z;
     p.busy = true;
     const tip = () => { const w = new T.Vector3(); arm.getWorldPosition(w); w.y += 0.45; return w; };
-    if (t === 3) { // the bishop calls down light
+    if (t === 3) { // the caster calls down a pillar of magic
       Sound.play('spell');
       await tween(320, k => { arm.rotation.x = -0.5 * k; p.body.rotation.x = -0.08 * k; });
-      await bolt(tip(), v.clone().setY(1), 0xffe08a, 240, 0.4);
-      await Promise.all([pillar(v, 0xffd76a), wait(230).then(() => die(victim, dir, 'crush'))]);
+      await bolt(tip(), v.clone().setY(1), H[p.house].magic, 240, 0.4);
+      await Promise.all([pillar(v, H[p.house].magic), wait(230).then(() => die(victim, dir, 'crush'))]);
       await tween(180, k => { arm.rotation.x = -0.5 * (1 - k); p.body.rotation.x = -0.08 * (1 - k); });
     } else if (t === 5) { // the queen's sceptre lifts and shatters
       Sound.play('spell');
       await tween(280, k => { arm.rotation.x = -0.7 * k; });
-      await bolt(tip(), v.clone().setY(0.8), 0x7fe9ff, 260, 0.3);
+      await bolt(tip(), v.clone().setY(0.8), H[p.house].magic, 260, 0.3);
       await die(victim, dir, 'lift');
       await tween(180, k => { arm.rotation.x = -0.7 * (1 - k); });
     } else if (t === 4) { // the tower hurls a stone
