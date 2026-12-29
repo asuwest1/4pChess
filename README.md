@@ -2,6 +2,15 @@
 
 Animated 3D chess for four players on a 12×12 board, played in the browser.
 
+Four original fantasy peoples take the field, each with its own warriors, beast riders, spellcasters, stronghold, queen and king:
+
+| Seat | People | Knights ride |
+| --- | --- | --- |
+| Red, south | **Emberhorn**, ram-horned smiths of the fire mountains | ember salamanders |
+| Blue, west | **Tidecourt**, finned folk of the deep reef | giant seahorses |
+| Gold, north | **Sunhive**, winged beetle folk | horned beetles |
+| Black, east | **Nightcap**, mushroom folk of the dark moor | moor snails |
+
 ![The opening position](docs/screenshot.jpg)
 
 ## Play
@@ -14,7 +23,7 @@ With the board focused, the arrow keys, Enter and Escape also work.
 
 ## Board and pieces
 
-![The 12×12 board with all four armies, above close-ups of the king, queen, bishop, knight, rook and pawn](docs/board-and-pieces.jpg)
+![The 12×12 board with all four armies, above close-ups of the king, queen, bishop, knight, rook and pawn of each people](docs/board-and-pieces.jpg)
 
 ## Rules
 

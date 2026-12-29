@@ -37,7 +37,7 @@
   /* ---- heraldic shields for the page ---- */
   function shieldSVG(i) {
     const h = H[i], c = h.css2, d = 'M4 3H44V26C44 40 34 50 24 55C14 50 4 40 4 26Z';
-    const charge = { cross: '<path d="M20 0h8v60h-8zM0 17h48v8H0z"/>', chevron: '<path d="M24 16 46 38v11L24 27 2 49V38z"/>', bend: '<path d="M0 4 8-4 54 46 46 56z"/>', saltire: '<path d="M0 6 6 0 50 48 44 54zM48 6 42 0-2 48 4 54z"/>' }[h.charge];
+    const charge = { ember: '<path d="M24 9c2 9 12 12 11 23a11 11 0 0 1-22 0c0-6 4-8 5-13 3 2 4 5 4 8 3-5 4-11 2-18z"/>', tide: '<path d="M2 26q5.500-9 11 0t11 0 11 0 11 0v6q-5.500 9-11 0t-11 0-11 0-11 0zM2 39q5.500-9 11 0t11 0 11 0 11 0v6q-5.500 9-11 0t-11 0-11 0-11 0z"/><circle cx="24" cy="14" r="5"/>', hive: '<path d="M24 9l8 4.600v9.200l-8 4.600-8-4.600v-9.200zM15 28l8 4.600v9.200l-8 4.600-8-4.600v-9.200zM33 28l8 4.600v9.200l-8 4.600-8-4.600v-9.200z"/>', spore: '<path d="M8 29C8 7 40 7 40 29zM19 32h10l3 14H16z"/>' }[h.kind];
     return `<svg viewBox="0 0 48 58" aria-hidden="true"><clipPath id="s${i}"><path d="${d}"/></clipPath><path d="${d}" fill="${h.css}"/><g clip-path="url(#s${i})" fill="${c}">${charge}</g><path d="${d}" fill="none" stroke="#e2b13c" stroke-width="3"/></svg>`;
   }
   $('houses').innerHTML = H.map((h, i) => `<li id="house${i}" style="--main:${h.css};--second:${h.css2};--on:${i === 2 ? '#2a1d04' : '#fff'}"><strong>${h.name}</strong><span class="who"></span><span class="state"></span></li>`).join('');
@@ -87,7 +87,7 @@
       const last = history[history.length - 1];
       if (r.fallen.length && last) last.fallen = (last.fallen || []).concat(r.fallen);
       for (const f of r.fallen) {
-        refresh(fallText(f) + ' The house turns to stone.');
+        refresh(fallText(f) + ' The whole army turns to stone.');
         await World.petrify(f.player, kings[f.player]);
         if (id !== run) return;
       }
@@ -123,13 +123,13 @@
     await World.playMove({ from, to, victim, promo: E.promoOf(m), rook });
     if (lostKing >= 0) {
       entry.fallen = [{ player: lostKing, how: 'captured' }];
-      refresh(fallText(entry.fallen[0]) + ' The house turns to stone.');
+      refresh(fallText(entry.fallen[0]) + ' The whole army turns to stone.');
       await World.petrify(lostKing, to);
     }
   }
   function finish(r) {
     result = r; store.drop(SAVE);
-    const w = r.winner, line = w >= 0 ? `House ${H[w].name} wins the field` : 'The field is drawn';
+    const w = r.winner, line = w >= 0 ? `${H[w].name} wins the field` : 'The field is drawn';
     refresh(line);
     World.celebrate(w);
     $('endtitle').textContent = line;
@@ -161,7 +161,7 @@
     document.body.classList.add('playing');
     const seat = seats.indexOf('human');
     World.lookFrom(seat < 0 ? 0 : seat);
-    refresh(moves ? 'Game resumed' : 'The houses take the field');
+    refresh(moves ? 'Game resumed' : 'The four peoples take the field');
     const id = ++run;
     if (!moves) await World.muster();
     if (id === run) loop();
